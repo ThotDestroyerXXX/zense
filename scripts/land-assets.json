@@ -1,0 +1,31 @@
+{
+  "$comment": "CC0 assets from Poly Haven (polyhaven.com) used by the journey's lands. scripts/fetch-assets.mjs downloads the sources into assets-src/ (git-ignored); scripts/build-assets.py writes the web copies into public/assets/lands/. Each texture set is [albedo, normal (OpenGL), ARM (AO, roughness, metalness)].",
+  "storm": {
+    "sky": "overcast_soil_puresky",
+    "textures": {
+      "floor": "mud_forest",
+      "path": "brown_mud_02"
+    }
+  },
+  "snow": {
+    "sky": "snow_field_puresky",
+    "textures": {
+      "floor": "snow_02",
+      "rock": "cliff_side"
+    }
+  },
+  "fire": {
+    "sky": "kloppenheim_07_puresky",
+    "textures": {
+      "floor": "burned_ground_01"
+    }
+  },
+  "ash": {
+    "sky": "kloppenheim_01_puresky",
+    "textures": {
+      "floor": "mud_cracked_dry_03",
+      "path": "dry_ground_01",
+      "bark": "sakura_bark"
+    }
+  }
+}

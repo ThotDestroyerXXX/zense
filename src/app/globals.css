@@ -1,26 +1,309 @@
 @import "tailwindcss";
 
+/* Palette mirrors src/content/site.ts (shared with the GLSL uniforms). */
+@theme {
+  --color-ink: #1a0b26;
+  --color-ink-deep: #12071c;
+  --color-violet: #5b1a5e;
+  --color-magenta: #e0457b;
+  --color-coral: #ff8a5c;
+  --color-sakura: #f7a8c8;
+  --color-sakura-deep: #e86aa0;
+  --color-petal: #fbeff4;
+  --color-torii: #d7263d;
+  --color-water: #2a1036;
+
+  --font-display: var(--font-cormorant), "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-jp: var(--font-shippori), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --ease-zen: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  /* Where the scene's horizon meets the screen; the loader keeps it exact. */
+  --horizon: 47.5%;
+  /* The faint violet where the loader's two halves meet. */
+  --loader-glow: color-mix(in oklab, var(--color-violet) 30%, var(--color-ink));
+  --sky-gradient: linear-gradient(
+    180deg,
+    #1a0b26 0%,
+    #3a1247 26%,
+    #5b1a5e 40%,
+    #a3336e 50%,
+    #e0457b 55.5%,
+    #ff8a5c 57%,
+    #8a2d63 58.5%,
+    #2a1036 72%,
+    #160818 100%
+  );
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  background: var(--color-ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/*
+ * While the loader covers the page, scrolling is blocked by Lenis (stopped:
+ * wheel and touch) and the loader (scroll keys), not by hiding overflow. A
+ * hidden scrollbar would shift the layout as the page is revealed, or leave
+ * an empty grey gutter beside the loader. Instead the scrollbar stays, tinted
+ * ink so it disappears into the loader.
+ */
+html[data-loading] {
+  scrollbar-color: var(--color-ink) var(--color-ink);
+}
+
+html.lenis.lenis-stopped[data-loading] {
+  overflow: auto;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ink);
+  color: var(--color-petal);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--color-sakura);
+  color: var(--color-ink);
+}
+
+/* Visible, on-palette keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--color-sakura);
+  outline-offset: 3px;
+  border-radius: 9999px;
+}
+
+/* Cursor hint while hovering the blossoms (set by the scene). */
+body[data-cursor="blossom"] {
+  cursor: pointer;
+}
+
+/*
+ * Intro pre-hide. Only applies when JS is present (class set before paint).
+ * Until the app hydrates, a CSS failsafe reveals everything after 10s, in step
+ * with the loader's own failsafe. After hydration GSAP owns these properties,
+ * and the failsafe must be off: CSS animations override inline styles.
+ */
+.js [data-intro] {
+  opacity: 0;
+}
+
+.js:not([data-hydrated]) [data-intro] {
+  animation: intro-failsafe 0.01s linear 10s forwards;
+}
+
+@keyframes intro-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * Loader. Server-rendered over the first paint, JS only. If the app never
+ * hydrates it steps aside after 10s and the static page shows instead.
+ */
+[data-loader] {
+  display: none;
+}
+
+.js [data-loader] {
+  display: block;
+}
+
+/* Zero duration, so it lands exactly on the end state (visibility is discrete). */
+.js:not([data-hydrated]) [data-loader] {
+  animation: loader-failsafe 0s linear 10s forwards;
+}
+
+@keyframes loader-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* One dusk surface split at the horizon, glowing faintly where the halves meet. */
+[data-loader-panel="top"] {
+  height: calc(var(--horizon) + 1px);
+  background: linear-gradient(180deg, var(--color-ink) 0%, var(--color-ink) 55%, var(--loader-glow) 100%);
+}
+
+[data-loader-panel="bottom"] {
+  top: var(--horizon);
+  background: linear-gradient(
+    180deg,
+    var(--loader-glow) 0%,
+    var(--color-ink-deep) 45%,
+    var(--color-ink-deep) 100%
+  );
+}
+
+[data-loader-line] {
+  top: var(--horizon);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-sakura) 26%,
+    var(--color-coral) 50%,
+    var(--color-sakura) 74%,
+    transparent
+  );
+  box-shadow: 0 0 14px 1px rgb(255 138 92 / 0.45);
+}
+
+/* 禅 waits for its own font (no fallback-glyph swap); failsafe before hydration. */
+.js [data-loader-kanji] {
+  opacity: 0;
+}
+
+.js:not([data-hydrated]) [data-loader-kanji] {
+  animation: intro-failsafe 0.01s linear 2.5s forwards;
+}
+
+@keyframes zen-breathe {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.025);
+  }
+}
+
+/* The hero receives focus programmatically after entering; no ring around it. */
+[data-hero]:focus-visible {
+  outline: none;
+}
+
+/*
+ * The journey. With a live world, each land is a tall scroll track (the ronin
+ * walks as you scroll) behind a decorative passage for the pull-back. Without
+ * one (no JS, reduced motion, no WebGL), the passage collapses and each land
+ * is one screen showing its poster and haiku.
+ */
+[data-passage] {
+  height: 100svh;
+}
+
+/* LAND_SCREENS (src/lib/journey.ts) × 100: the pace of each land. */
+[data-land] {
+  height: 500svh;
+}
+
+/* The arrival holds on him at the tree, where the page ends (its chapter's screens). */
+[data-land="arrival"] {
+  height: 700svh;
+}
+
+html:not(.js) [data-passage],
+html[data-world="static"] [data-passage] {
+  height: 0;
+}
+
+html:not(.js) [data-land],
+html[data-world="static"] [data-land] {
+  height: auto;
+  min-height: 100svh;
+}
+
+/* The live world draws the land; its poster is never even fetched. */
+html[data-world="live"] [data-land-poster],
+html[data-world="live"] [data-hero-sky] {
+  display: none;
+}
+
+/* A land's action needs the live world (there is no lightning in a poster). */
+html[data-world="static"] [data-land-action] {
+  display: none;
+}
+
+@keyframes zen-load {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(230%);
+  }
+}
+
+html:not(.js) [data-requires-js] {
+  display: none;
+}
+
+/* With JS the live scene opens on its own intro; the poster waits in reserve. */
+.js [data-poster] {
+  opacity: 0;
+}
+
+/* Failsafe if scripts never hydrate. Afterwards HeroStage sets its opacity. */
+.js:not([data-hydrated]) [data-poster] {
+  animation: intro-failsafe 0.01s linear 10s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-intro],
+  .js [data-poster] {
+    opacity: 1;
+    animation: none;
+  }
+
+  .js [data-loader] {
+    display: none;
+  }
+
+  .js [data-passage] {
+    height: 0;
+  }
+
+  .js [data-land] {
+    height: auto;
+    min-height: 100svh;
+  }
+
+  .js [data-land-action] {
+    display: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Dev-only poster capture: the scene alone, no HTML layer. */
+[data-capture] header,
+[data-capture] [data-overlay],
+[data-capture] [data-scrim],
+[data-capture] [data-loader],
+[data-capture] [data-land-overlay],
+[data-capture] [data-land-scrim],
+[data-capture] nav,
+[data-capture] footer {
+  display: none !important;
+}
+
+.writing-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+
+/* SplitText's word masks clip each word while it rises into place. Tight
+   display leading would clip the descenders (g, y, p) and the italic
+   overhang, so each mask reaches past its line box; the matching negative
+   margin keeps the layout unchanged. (Words start at yPercent 150, below
+   the deeper mask.) */
+.split-word-mask {
+  padding: 0.08em 0.12em 0.26em;
+  margin: -0.08em -0.12em -0.26em;
 }
